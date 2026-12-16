@@ -1,0 +1,58 @@
+{
+  "model": {
+    "algorithm": "KNeighborsClassifier",
+    "k_neighbors": 5,
+    "distance_metric": "euclidean",
+    "weights": "distance",
+    "preprocessing": [
+      "signed_log_hu",
+      "StandardScaler"
+    ],
+    "train_metric_method": "5-fold stratified cross-validation"
+  },
+  "dataset": {
+    "total_samples": 1800,
+    "train_samples": 1260,
+    "test_samples": 270,
+    "validation_samples_not_used": 270,
+    "feature_columns": [
+      "hu_1",
+      "hu_2",
+      "hu_3",
+      "hu_4",
+      "hu_5",
+      "hu_6",
+      "hu_7"
+    ],
+    "class_labels": [
+      "circle",
+      "ellipse",
+      "pentagon",
+      "square",
+      "star",
+      "triangle"
+    ]
+  },
+  "train_cross_validation": {
+    "accuracy": 0.9523809523809523,
+    "balanced_accuracy": 0.9523809523809524,
+    "precision_macro": 0.9532557217897552,
+    "recall_macro": 0.9523809523809524,
+    "f1_macro": 0.9522057137155943,
+    "precision_weighted": 0.9532557217897549,
+    "recall_weighted": 0.9523809523809523,
+    "f1_weighted": 0.9522057137155943
+  },
+  "test": {
+    "accuracy": 0.9592592592592593,
+    "balanced_accuracy": 0.9592592592592593,
+    "precision_macro": 0.9603421078576359,
+    "recall_macro": 0.9592592592592593,
+    "f1_macro": 0.9592264444612207,
+    "precision_weighted": 0.960342107857636,
+    "recall_weighted": 0.9592592592592593,
+    "f1_weighted": 0.9592264444612207
+  },
+  "saved_model": "C:\\Users\\amirh\\OneDrive\\Desktop\\knn_module_initial\\knn_module\\outputs\\knn_model.joblib",
+  "note": "Train metrics are out-of-fold cross-validation scores. The validation split is retained but not used in this initial train/test evaluation."
+}

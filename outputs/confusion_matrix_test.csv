@@ -1,0 +1,7 @@
+﻿,predicted_circle,predicted_ellipse,predicted_pentagon,predicted_square,predicted_star,predicted_triangle
+actual_circle,40,0,4,1,0,0
+actual_ellipse,1,43,1,0,0,0
+actual_pentagon,1,0,41,3,0,0
+actual_square,0,0,0,45,0,0
+actual_star,0,0,0,0,45,0
+actual_triangle,0,0,0,0,0,45
