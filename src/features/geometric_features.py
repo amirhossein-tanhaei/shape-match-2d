@@ -1,15 +1,83 @@
 
 import cv2
 import numpy as np
+import uuid
 
 
-def extract_geometric_features(contour, binary_mask):
+def extract_geometric_features(contour, binary_mask, shape_id=None):
     """
-    Extract 11 geometric features from a 2D contour.
+Extract 11 geometric features from a shape contour.
 
-    binary_mask convention:
-        0   = background
-        255 = object
+Parameters
+----------
+contour : numpy.ndarray
+    Shape boundary coordinates.
+    Accepts OpenCV contour format (N, 1, 2)
+    or coordinate format (N, 2).
+
+binary_mask : numpy.ndarray
+    Two-dimensional binary image.
+    0 represents the background.
+    255 represents the foreground object.
+    Used to validate image dimensions and contour coordinates.
+
+shape_id : str, optional
+    Unique identifier for the shape.
+    If not provided, a UUID-based identifier is generated.
+
+Returns
+-------
+dict
+    Structured shape information containing:
+
+    shape_id : str
+        Shape identifier.
+
+    contour : numpy.ndarray
+        A copy of the validated contour.
+
+    geometric_features : dict
+        Contains 11 geometric features:
+
+        area_px2:
+            Contour area in square pixels.
+
+        perimeter_px:
+            Contour perimeter in pixels.
+
+        centroid_x_px:
+            Horizontal centroid coordinate.
+
+        centroid_y_px:
+            Vertical centroid coordinate.
+
+        bounding_box_width_px:
+            Bounding box width in pixels.
+
+        bounding_box_height_px:
+            Bounding box height in pixels.
+
+        aspect_ratio:
+            Bounding box width divided by height.
+
+        circularity:
+            Measure of how close the shape is to a circle.
+
+        solidity:
+            Ratio of contour area to convex hull area.
+
+        extent:
+            Ratio of contour area to bounding box area.
+
+        eccentricity:
+            Measure of shape elongation, from 0 to 1.
+
+Notes
+-----
+This function calculates geometric features from an existing contour.
+It does not extract contours from the binary mask.
+Contour extraction must be performed separately.
+
     """
 
     # 1. Validate binary mask
@@ -43,7 +111,7 @@ def extract_geometric_features(contour, binary_mask):
     if not np.isfinite(contour).all():
         raise ValueError("Contour contains invalid coordinates.")
 
-    # 3. Check contour coordinates against image dimensions
+    # 3. Validate contour coordinates
     if (
         np.any(contour[:, 0] < 0)
         or np.any(contour[:, 0] >= image_width)
@@ -54,20 +122,27 @@ def extract_geometric_features(contour, binary_mask):
 
     contour = contour.astype(np.float32).reshape(-1, 1, 2)
 
-    # 4. Area and perimeter
+    # 4. Generate shape ID
+    if shape_id is None:
+        shape_id = f"shape_{uuid.uuid4().hex}"
+
+    if not isinstance(shape_id, str) or not shape_id.strip():
+        raise ValueError("shape_id must be a non-empty string.")
+
+    # 5. Calculate area and perimeter
     area_px2 = float(cv2.contourArea(contour))
     perimeter_px = float(cv2.arcLength(contour, True))
 
     if area_px2 <= 0 or perimeter_px <= 0:
         raise ValueError("Invalid contour geometry.")
 
-    # 5. Bounding box
+    # 6. Calculate bounding box
     x, y, w, h = cv2.boundingRect(contour)
 
     if w <= 0 or h <= 0:
         raise ValueError("Invalid bounding box.")
 
-    # 6. Centroid
+    # 7. Calculate centroid
     moments = cv2.moments(contour)
 
     if moments["m00"] == 0:
@@ -76,14 +151,14 @@ def extract_geometric_features(contour, binary_mask):
     centroid_x_px = moments["m10"] / moments["m00"]
     centroid_y_px = moments["m01"] / moments["m00"]
 
-    # 7. Convex hull and solidity
+    # 8. Calculate convex hull and solidity
     hull = cv2.convexHull(contour)
     hull_area = cv2.contourArea(hull)
 
     if hull_area <= 0:
         raise ValueError("Invalid convex hull.")
 
-    # 8. Shape features
+    # 9. Calculate geometric features
     aspect_ratio = w / h
 
     circularity = (4 * np.pi * area_px2) / (perimeter_px ** 2)
@@ -93,7 +168,7 @@ def extract_geometric_features(contour, binary_mask):
 
     extent = float(np.clip(area_px2 / (w * h), 0.0, 1.0))
 
-    # 9. Eccentricity
+    # 10. Calculate eccentricity
     covariance = np.array([
         [
             moments["mu20"] / moments["m00"],
@@ -113,8 +188,8 @@ def extract_geometric_features(contour, binary_mask):
     else:
         eccentricity = 0.0
 
-    # 10. Return all 11 features
-    return {
+    # 11. Store geometric features
+    geometric_features = {
         "area_px2": float(area_px2),
         "perimeter_px": float(perimeter_px),
         "centroid_x_px": float(centroid_x_px),
@@ -126,4 +201,11 @@ def extract_geometric_features(contour, binary_mask):
         "solidity": solidity,
         "extent": extent,
         "eccentricity": eccentricity
+    }
+
+    # 12. Return structured shape data
+    return {
+        "shape_id": shape_id,
+        "contour": contour.copy(),
+        "geometric_features": geometric_features
     }
