@@ -19,7 +19,7 @@ def extract_hu_moments(shape_id: str, contour: np.ndarray):
     Returns
     -------
     hu_features : dict
-        Shape ID and seven raw Hu moments.
+        Shape ID and a list of seven raw Hu moments.
     """
 
     if not isinstance(shape_id, str) or not shape_id.strip():
@@ -65,10 +65,8 @@ def extract_hu_moments(shape_id: str, contour: np.ndarray):
 
     # Build output dictionary
     hu_features = {
-        "shape_id": shape_id
+        "shape_id": shape_id,
+        "hu_moments": [float(value) for value in hu_moments]
     }
-
-    for i in range(7):
-        hu_features[f"hu_moment_{i+1}"] = float(hu_moments[i])
 
     return hu_features
