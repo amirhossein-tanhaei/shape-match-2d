@@ -1,5 +1,9 @@
+
 import cv2
 import numpy as np
+
+
+NUM_POINTS = 100
 
 
 def extract_contours(binary_mask):
@@ -18,48 +22,78 @@ def extract_contours(binary_mask):
     return contours
 
 
-def extract_features(contours):
-    features = []
+def resample_contour(contour, num_points=NUM_POINTS):
+    if num_points < 2:
+        raise ValueError("num_points must be at least 2.")
+
+    points = np.asarray(contour, dtype=np.float32).reshape(-1, 2)
+
+    if len(points) < 2:
+        raise ValueError("Contour has insufficient points.")
+
+    points = points[
+        np.concatenate((
+            [True],
+            np.any(np.diff(points, axis=0) != 0, axis=1)
+        ))
+    ]
+
+    if len(points) < 2:
+        raise ValueError("Insufficient distinct points.")
+
+    points = np.vstack((points, points[0]))
+
+    distances = np.linalg.norm(np.diff(points, axis=0), axis=1)
+    cumulative = np.concatenate(([0], np.cumsum(distances)))
+    perimeter = cumulative[-1]
+
+    if perimeter <= 0:
+        raise ValueError("Invalid contour perimeter.")
+
+    samples = np.linspace(
+        0, perimeter, num_points, endpoint=False
+    )
+
+    x = np.interp(samples, cumulative, points[:, 0])
+    y = np.interp(samples, cumulative, points[:, 1])
+
+    return np.column_stack((x, y)).astype(np.float32)
+
+
+def normalize_contour(contour):
+    points = np.asarray(contour, dtype=np.float32).reshape(-1, 2)
+
+    if len(points) < 2:
+        raise ValueError("Invalid contour.")
+
+    centered = points - points.mean(axis=0)
+    scale = np.max(np.linalg.norm(centered, axis=1))
+
+    if scale <= 0:
+        raise ValueError("Cannot normalize contour.")
+
+    return (centered / scale).astype(np.float32)
+
+
+def prepare_contours(binary_mask, num_points=NUM_POINTS):
+    if num_points < 2:
+        raise ValueError("num_points must be at least 2.")
+
+    contours = extract_contours(binary_mask)
+    prepared = []
 
     for contour in contours:
+        if cv2.arcLength(contour, True) <= 0:
+            continue
 
-        # Calculate contour area and perimeter
-        area = cv2.contourArea(contour)
-        perimeter = cv2.arcLength(contour, True)
+        sampled = resample_contour(contour, num_points)
+        normalized = normalize_contour(sampled)
+        prepared.append(normalized)
 
-        # Calculate center coordinates
-        moments = cv2.moments(contour)
+    if not prepared:
+        return np.empty(
+            (0, num_points, 2),
+            dtype=np.float32
+        )
 
-        if abs(moments["m00"]) > 1e-7:
-            center_x = moments["m10"] / moments["m00"]
-            center_y = moments["m01"] / moments["m00"]
-        else:
-            points = contour.reshape(-1, 2)
-            center_x, center_y = points.mean(axis=0)
-
-        # Calculate bounding box dimensions
-        x, y, width, height = cv2.boundingRect(contour)
-
-        # Calculate circularity
-        if perimeter > 0:
-            circularity = (4 * np.pi * area) / (perimeter ** 2)
-        else:
-            circularity = 0.0
-
-        # Each row contains:
-        # Column 0: Center X coordinate
-        # Column 1: Center Y coordinate
-        # Column 2: Width of the bounding box
-        # Column 3: Height of the bounding box
-        # Column 4: Circularity (0 to 1)
-
-        features.append([
-            center_x,
-            center_y,
-            width,
-            height,
-            circularity
-        ])
-    return np.array(features, dtype=np.float32).reshape(-1, 5)
-
-    return np.array(features, dtype=np.float32).reshape(-1, 5)
+    return np.stack(prepared).astype(np.float32)
