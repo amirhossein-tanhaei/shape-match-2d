@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 from typing import Sequence
+import matplotlib.pyplot as plt
 
 import joblib
 import numpy as np
@@ -152,6 +153,161 @@ def save_evaluation(
 
     return metrics
 
+def plot_confusion_matrix(
+    y_true: Sequence[str],
+    y_pred: Sequence[str],
+    class_labels: Sequence[str],
+    output_path: Path,
+):
+    """Display and save the test confusion matrix."""
+
+    labels = list(class_labels)
+    matrix = confusion_matrix(y_true, y_pred, labels=labels)
+
+    table = pd.DataFrame(
+        matrix,
+        index=[f"Actual {label}" for label in labels],
+        columns=[f"Predicted {label}" for label in labels],
+    )
+
+    print("\nTEST CONFUSION MATRIX")
+    print(table.to_string())
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    image = ax.imshow(matrix, cmap="Blues")
+
+    fig.colorbar(image, ax=ax)
+
+    ax.set_xticks(np.arange(len(labels)))
+    ax.set_yticks(np.arange(len(labels)))
+    ax.set_xticklabels(labels, rotation=45, ha="right")
+    ax.set_yticklabels(labels)
+
+    ax.set_xlabel("Predicted label")
+    ax.set_ylabel("Actual label")
+    ax.set_title("Confusion Matrix - Test Set")
+
+    threshold = matrix.max() / 2
+
+    for row in range(matrix.shape[0]):
+        for col in range(matrix.shape[1]):
+            value = int(matrix[row, col])
+
+            ax.text(
+                col,
+                row,
+                str(value),
+                ha="center",
+                va="center",
+                color="white" if value > threshold else "black",
+            )
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+
+    return fig
+
+
+def plot_misclassification_breakdown(
+    y_true: Sequence[str],
+    y_pred: Sequence[str],
+    class_labels: Sequence[str],
+    output_path: Path,
+):
+    """Display and save misclassification counts by actual and predicted class."""
+
+    labels = list(class_labels)
+
+    error_matrix = confusion_matrix(
+        y_true,
+        y_pred,
+        labels=labels,
+    )
+
+    np.fill_diagonal(error_matrix, 0)
+
+    error_totals = error_matrix.sum(axis=1)
+    order = np.argsort(error_totals)[::-1]
+
+    ordered_labels = [labels[index] for index in order]
+    ordered_errors = error_matrix[order]
+
+    print("\nTEST MISCLASSIFICATIONS BY ACTUAL CLASS")
+
+    for index in order:
+        total = int(error_totals[index])
+
+        if total:
+            details = ", ".join(
+                f"{labels[pred_index]}: {int(error_matrix[index, pred_index])}"
+                for pred_index in range(len(labels))
+                if error_matrix[index, pred_index] > 0
+            )
+
+            print(f"{labels[index]}: {total} errors ({details})")
+        else:
+            print(f"{labels[index]}: 0 errors")
+
+    fig, ax = plt.subplots(
+        figsize=(10, max(5, 0.65 * len(labels)))
+    )
+
+    y_positions = np.arange(len(labels))
+    left = np.zeros(len(labels), dtype=int)
+
+    for pred_index, pred_label in enumerate(labels):
+        counts = ordered_errors[:, pred_index]
+
+        ax.barh(
+            y_positions,
+            counts,
+            left=left,
+            label=f"Predicted as {pred_label}",
+        )
+
+        left += counts
+
+    ax.set_yticks(y_positions)
+    ax.set_yticklabels(ordered_labels)
+    ax.invert_yaxis()
+
+    ax.set_xlabel("Number of misclassified samples")
+    ax.set_ylabel("Actual shape")
+    ax.set_title("Misclassification Breakdown - Test Set")
+
+    for position, total in zip(y_positions, error_totals[order]):
+        if total > 0:
+            ax.text(
+                int(total) + 0.05,
+                position,
+                str(int(total)),
+                va="center",
+            )
+
+    max_errors = int(error_totals.max()) if len(error_totals) else 0
+    ax.set_xlim(0, max_errors * 1.2 + 0.5 if max_errors else 1)
+
+    if not error_matrix.any():
+        ax.text(
+            0.5,
+            0.5,
+            "No misclassifications in the test set",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
+
+    ax.legend(
+        title="Predicted as",
+        bbox_to_anchor=(1.02, 1),
+        loc="upper left",
+    )
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+
+    return fig
+
 
 def train_knn(
     data_path: Path,
@@ -218,6 +374,20 @@ def train_knn(
         sample_ids=test_data[ID_COLUMN].astype(str).to_numpy(),
     )
 
+    confusion_figure = plot_confusion_matrix(
+    y_true=y_test,
+    y_pred=test_predictions,
+    class_labels=class_labels,
+    output_path=output_dir / "confusion_matrix_test.png",
+    )
+
+    misclassification_figure = plot_misclassification_breakdown(
+    y_true=y_test,
+    y_pred=test_predictions,
+    class_labels=class_labels,
+    output_path=output_dir / "misclassification_breakdown_test.png",
+)
+
     model_path = output_dir / "knn_model.joblib"
     joblib.dump(final_model, model_path)
 
@@ -265,6 +435,11 @@ def train_knn(
     print(f"{'test_samples':>20}: {len(test_data)}")
     print(f"{'validation_unused':>20}: {validation_count}")
     print(f"\nModel and reports saved to: {output_dir.resolve()}")
+
+    plt.show()
+
+    plt.close(confusion_figure)
+    plt.close(misclassification_figure)
 
     return final_model
 
