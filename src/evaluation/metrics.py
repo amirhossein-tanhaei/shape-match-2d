@@ -126,8 +126,9 @@ def evaluate_retrieval(
             hits += 1
             average_precision += hits / rank
 
+    # AP@K: normalize by the best achievable number of hits in the top K.
     if relevant_count > 0:
-        average_precision /= relevant_count
+        average_precision /= min(k, relevant_count)
 
     return {
         "query_shape_id": query_shape_id,

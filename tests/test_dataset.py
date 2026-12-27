@@ -85,3 +85,13 @@ def test_dataset_reproducibility(tmp_path):
         first_df.drop(columns=["image_path"]),
         second_df.drop(columns=["image_path"]),
     )
+
+
+def test_recorded_noise_matches_applied_noise(tmp_path):
+    """Noise is only applied above 0.005, so smaller levels must be recorded as 0."""
+
+    dataset = generate_dataset(output_dir=str(tmp_path / "generated"), seed=42)
+
+    for item in dataset:
+        assert item["noise_level"] == 0 or item["noise_level"] >= 0.005
+        assert item["boundary_change"] in {"none", "dilate", "erode"}

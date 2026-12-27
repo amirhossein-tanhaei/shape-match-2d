@@ -84,3 +84,17 @@ def test_execution_time_measurement():
 
     assert result == sum(range(10000))
     assert elapsed_ms >= 0
+
+
+def test_perfect_ranking_has_average_precision_one(metadata):
+    """A perfect top-K ranking must score 1.0 even if more items are relevant."""
+
+    query = metadata.iloc[0]
+    ranked = metadata[
+        (metadata["class_label"] == query["class_label"])
+        & (metadata["shape_id"] != query["shape_id"])
+    ]["shape_id"].tolist()
+
+    result = evaluate_retrieval(query["shape_id"], ranked, metadata, k=5)
+
+    assert result["average_precision"] == 1.0

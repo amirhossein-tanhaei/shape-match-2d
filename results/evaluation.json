@@ -1,0 +1,141 @@
+{
+  "comparison": [
+    {
+      "features": "combined",
+      "metric": "euclidean",
+      "relevance": "class",
+      "precision_at_k": 0.9952380952380953,
+      "recall_at_k": 0.2927170868347339,
+      "mAP": 0.9850844756076201
+    },
+    {
+      "features": "combined",
+      "metric": "euclidean",
+      "relevance": "instance",
+      "precision_at_k": 0.4396825396825397,
+      "recall_at_k": 0.4396825396825397,
+      "mAP": 0.5293164690348147
+    },
+    {
+      "features": "combined",
+      "metric": "manhattan",
+      "relevance": "class",
+      "precision_at_k": 0.9968253968253967,
+      "recall_at_k": 0.2931839402427638,
+      "mAP": 0.9918945394594414
+    },
+    {
+      "features": "combined",
+      "metric": "manhattan",
+      "relevance": "instance",
+      "precision_at_k": 0.4253968253968254,
+      "recall_at_k": 0.4253968253968254,
+      "mAP": 0.5290215249362196
+    },
+    {
+      "features": "hu",
+      "metric": "euclidean",
+      "relevance": "class",
+      "precision_at_k": 0.9920634920634921,
+      "recall_at_k": 0.29178338001867415,
+      "mAP": 0.9790511929054809
+    },
+    {
+      "features": "hu",
+      "metric": "euclidean",
+      "relevance": "instance",
+      "precision_at_k": 0.46984126984126984,
+      "recall_at_k": 0.46984126984126984,
+      "mAP": 0.5761782371243607
+    },
+    {
+      "features": "hu",
+      "metric": "manhattan",
+      "relevance": "class",
+      "precision_at_k": 0.9920634920634921,
+      "recall_at_k": 0.29178338001867415,
+      "mAP": 0.9910201716404202
+    },
+    {
+      "features": "hu",
+      "metric": "manhattan",
+      "relevance": "instance",
+      "precision_at_k": 0.4666666666666667,
+      "recall_at_k": 0.4666666666666667,
+      "mAP": 0.5744262994414722
+    },
+    {
+      "features": "geometric",
+      "metric": "euclidean",
+      "relevance": "class",
+      "precision_at_k": 0.9968253968253967,
+      "recall_at_k": 0.2931839402427638,
+      "mAP": 0.9804801173466471
+    },
+    {
+      "features": "geometric",
+      "metric": "euclidean",
+      "relevance": "instance",
+      "precision_at_k": 0.3952380952380953,
+      "recall_at_k": 0.3952380952380953,
+      "mAP": 0.4728738568678067
+    },
+    {
+      "features": "geometric",
+      "metric": "manhattan",
+      "relevance": "class",
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.29411764705882354,
+      "mAP": 0.9831139301710373
+    },
+    {
+      "features": "geometric",
+      "metric": "manhattan",
+      "relevance": "instance",
+      "precision_at_k": 0.39206349206349206,
+      "recall_at_k": 0.39206349206349206,
+      "mAP": 0.4757116990110491
+    },
+    {
+      "features": "combined_raw",
+      "metric": "euclidean",
+      "relevance": "class",
+      "precision_at_k": 0.746031746031746,
+      "recall_at_k": 0.21942110177404295,
+      "mAP": 0.6011771270592715
+    },
+    {
+      "features": "combined_raw",
+      "metric": "euclidean",
+      "relevance": "instance",
+      "precision_at_k": 0.3396825396825397,
+      "recall_at_k": 0.3396825396825397,
+      "mAP": 0.41687188034350614
+    },
+    {
+      "features": "combined_raw",
+      "metric": "manhattan",
+      "relevance": "class",
+      "precision_at_k": 0.8825396825396825,
+      "recall_at_k": 0.2595704948646125,
+      "mAP": 0.7171245213858111
+    },
+    {
+      "features": "combined_raw",
+      "metric": "manhattan",
+      "relevance": "instance",
+      "precision_at_k": 0.44126984126984126,
+      "recall_at_k": 0.44126984126984126,
+      "mAP": 0.48544068412948127
+    }
+  ],
+  "robustness": {
+    "original": 1.0,
+    "rotation": 1.0,
+    "scaling": 1.0,
+    "translation": 1.0,
+    "noise": 1.0,
+    "boundary": 1.0
+  },
+  "mean_query_ms": 6.812488888896503
+}

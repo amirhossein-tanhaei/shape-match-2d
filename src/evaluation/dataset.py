@@ -132,14 +132,17 @@ def apply_transformations(base_mask, rng, image_size):
     )
 
     # Optional boundary variation
+    boundary_change = "none"
     if rng.random() < 0.5:
         kernel = np.ones((3, 3), dtype=np.uint8)
 
         if rng.random() < 0.5:
+            boundary_change = "dilate"
             transformed = cv2.dilate(
                 transformed, kernel, iterations=1
             )
         else:
+            boundary_change = "erode"
             transformed = cv2.erode(
                 transformed, kernel, iterations=1
             )
@@ -152,6 +155,8 @@ def apply_transformations(base_mask, rng, image_size):
 
         transformed[noise < noise_level / 2] = 255
         transformed[noise > 1 - noise_level / 2] = 0
+    else:
+        noise_level = 0.0  # no noise was applied
 
     return transformed, {
         "rotation_deg": round(rotation, 2),
@@ -159,6 +164,7 @@ def apply_transformations(base_mask, rng, image_size):
         "translation_x": tx,
         "translation_y": ty,
         "noise_level": round(noise_level, 4),
+        "boundary_change": boundary_change,
     }
 
 
@@ -224,6 +230,7 @@ def generate_dataset(
                         "translation_x": 0,
                         "translation_y": 0,
                         "noise_level": 0.0,
+                        "boundary_change": "none",
                     }
 
                     transformation = "original"
@@ -255,7 +262,7 @@ def generate_dataset(
                     "shape_id": shape_id,
                     "class_label": class_label,
                     "source_shape_id": source_shape_id,
-                    "image_path": str(image_path),
+                    "image_path": image_path.as_posix(),
                     "transformation": transformation,
                     **transform_info,
                 })
